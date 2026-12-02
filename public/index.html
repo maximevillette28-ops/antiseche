@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Antisèche</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Caveat:wght@500;700&family=Luckiest+Guy&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===================== Rendu 3D ===================== -->
+<div id="game"></div>
+<div id="world-layer" aria-hidden="true"></div>
+
+<!-- ===================== HUD (en jeu) ===================== -->
+<div id="hud" hidden>
+  <div id="vignette"></div>
+  <header class="hud-top">
+    <div class="hud-level"><span id="hud-subject">Contrôle</span><small><kbd>Échap</kbd> pause</small></div>
+    <div class="susp-wrap">
+      <div class="bar-label"><span id="susp-name">Suspicion</span><span id="susp-pct">0 %</span></div>
+      <div class="bar susp"><div id="susp-fill"></div><i class="tick" style="left:30%"></i></div>
+    </div>
+    <div class="hud-right">
+      <div id="hud-timer">3:00</div>
+      <div id="ghost" title="Bonus Fantôme : suspicion jamais au-dessus de 30 %">Fantôme</div>
+    </div>
+  </header>
+  <aside id="defis"></aside>
+  <div id="dialog" hidden>
+    <p class="dlg-who" id="dlg-who">Le prof t’interroge !</p>
+    <p class="dlg-q" id="dlg-q"></p>
+    <div class="dlg-answers" id="dlg-answers"></div>
+    <div class="dlg-timer"><div id="dlg-time"></div></div>
+  </div>
+  <div id="qte" hidden>
+    <p class="dlg-who">Contrôle surprise des trousses !</p>
+    <p class="qte-text" id="qte-text"></p>
+    <button id="qte-btn" class="qte-btn">CACHER !</button>
+    <div class="bar"><div id="qte-fill"></div></div>
+    <div class="dlg-timer"><div id="qte-time"></div></div>
+  </div>
+  <div id="crosshair"></div>
+  <div id="prompt"></div>
+  <div id="hint" hidden></div>
+  <div id="toasts"></div>
+  <div id="exposed" hidden>Antisèche sortie ! <kbd>R</kbd> pour cacher</div>
+  <div id="mask" hidden></div>
+  <footer class="hud-bottom">
+    <div id="inv"></div>
+    <div class="copy-wrap">
+      <div class="bar-label"><span id="copy-label">Ta copie</span><span id="copy-pct">0 %</span></div>
+      <div class="bar copy"><div id="copy-found"></div><div id="copy-fill"></div></div>
+      <div class="bar-label stress-label"><span>Stress</span><span id="stress-pct">0 %</span></div>
+      <div class="bar stress"><div id="stress-fill"></div><i class="tick" style="left:50%"></i></div>
+    </div>
+    <div class="keys desk-only"><kbd>Q</kbd><kbd>D</kbd> pencher · <kbd>S</kbd> sous la table · <kbd>Espace</kbd> recopier · <kbd>R</kbd> cacher · <kbd>Z</kbd> plisser les yeux · <kbd>F</kbd> lever la main · <kbd>Maj</kbd> discret</div>
+  </footer>
+
+  <!-- Commandes tactiles (affichées seulement en mode mobile) -->
+  <div id="touch-ui" class="touch-only">
+    <button class="tbtn tpause" data-tap="pause" aria-label="Pause">⏸</button>
+    <div class="tpad tleft">
+      <button class="tbtn tsmall" data-toggle="discreet">Discret</button>
+      <div class="trow">
+        <button class="tbtn" data-hold="lean_l" aria-label="Se pencher à gauche">◀</button>
+        <button class="tbtn" data-hold="under" aria-label="Regarder sous la table">⬇<small>Sous</small></button>
+        <button class="tbtn" data-hold="lean_r" aria-label="Se pencher à droite">▶</button>
+      </div>
+    </div>
+    <div class="tpad titems">
+      <button class="tbtn tsmall" id="tb-d1" data-tap="d1">Gomme</button>
+      <button class="tbtn tsmall" id="tb-d2" data-tap="d2">Livre</button>
+      <button class="tbtn tsmall" id="tb-d3" data-tap="d3">Atchoum</button>
+      <button class="tbtn tsmall" id="tb-d4" data-tap="d4">Papier</button>
+      <button class="tbtn tsmall" id="tb-hand" data-tap="hand">✋ Main</button>
+    </div>
+    <div class="tpad tright">
+      <button class="tbtn tzoom" data-hold="zoom">Zoom</button>
+      <button class="tbtn twrite" data-hold="write">Écrire</button>
+      <button class="tbtn thide" data-tap="hide">Cacher</button>
+      <button class="tbtn tcheat" data-hold="use">Tricher</button>
+    </div>
+  </div>
+</div>
+
+<div id="rotate" class="touch-only" aria-live="polite">
+  <div class="rot-icon">📱↻</div>
+  <p>Tourne ton téléphone à l’horizontale pour jouer.</p>
+</div>
+
+<!-- ===================== Menu principal ===================== -->
+<section id="menu" class="screen" hidden>
+  <div class="sheet menu-sheet">
+    <h1 class="logo">Anti<span>sèche</span></h1>
+    <p class="tagline">Triche. Copie. Ne te fais pas prendre.</p>
+    <div id="multi-row" class="multi-row" hidden>
+      <button id="btn-solo" class="btn">Solo</button>
+      <button id="btn-creer" class="btn primary">Créer une partie</button>
+      <button id="btn-rejoindre" class="btn primary">Rejoindre une partie</button>
+    </div>
+    <div id="level-list" class="levels"></div>
+    <div class="row">
+      <button id="btn-help" class="btn">Comment jouer</button>
+      <button id="btn-board" class="btn">Meilleurs scores</button>
+      <button id="btn-sound" class="btn ghost">Son : activé</button>
+    </div>
+    <p class="fine"><span id="fine-text">Jeu prévu pour clavier + souris.</span> <button id="btn-touch" class="link">Passer en mode tactile</button> · <button id="btn-unlock" class="link">Débloquer tous les niveaux</button></p>
+  </div>
+</section>
+
+<!-- ===================== Aide ===================== -->
+<section id="help" class="screen" hidden>
+  <div class="sheet">
+    <h2 class="h2">Comment tricher (sans se faire prendre)</h2>
+    <div class="help-grid">
+      <div class="touch-only">
+        <h3>Commandes tactiles</h3>
+        <ul class="keys-list">
+          <li><kbd>Glisser le doigt</kbd> tourner la tête</li>
+          <li><kbd>Tricher</kbd> maintenu : lire / copier ce qui est au centre de l’écran</li>
+          <li><kbd>Cacher</kbd> : tout ranger d’un coup</li>
+          <li><kbd>Écrire</kbd> maintenu : recopier tes réponses</li>
+          <li><kbd>Zoom</kbd> maintenu : plisser les yeux</li>
+          <li><kbd>◀</kbd> <kbd>▶</kbd> se pencher · <kbd>⬇ Sous</kbd> regarder sous la table</li>
+          <li><kbd>Discret</kbd> : bouger sans faire grincer la chaise</li>
+          <li><kbd>Gomme</kbd> <kbd>Livre</kbd> <kbd>Atchoum</kbd> <kbd>Papier</kbd> <kbd>✋ Main</kbd> · <kbd>⏸</kbd> pause</li>
+        </ul>
+      </div>
+      <div class="desk-only">
+        <h3>Commandes</h3>
+        <ul class="keys-list">
+          <li><kbd>Souris</kbd> tourner la tête</li>
+          <li><kbd>Clic gauche</kbd> maintenu : lire / copier ce que tu vises</li>
+          <li><kbd>Clic droit</kbd> ou <kbd>R</kbd> : tout cacher d’un coup</li>
+          <li><kbd>Q</kbd> / <kbd>D</kbd> : se pencher à gauche / à droite</li>
+          <li><kbd>S</kbd> : regarder sous la table</li>
+          <li><kbd>Espace</kbd> maintenu : recopier tes réponses (ou faire semblant d’écrire)</li>
+          <li><kbd>Z</kbd> maintenu : plisser les yeux pour voir de loin</li>
+          <li><kbd>F</kbd> : lever la main (une fois par contrôle)</li>
+          <li><kbd>Maj</kbd> : bouger lentement, sans grincement</li>
+          <li><kbd>1</kbd> gomme · <kbd>2</kbd> livre · <kbd>3</kbd> éternuer · <kbd>4</kbd> papier au complice</li>
+          <li><kbd>Échap</kbd> ou <kbd>P</kbd> : pause</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Règles</h3>
+        <ul class="rules">
+          <li>Chaque cachette te donne des réponses. Plus c’est risqué, plus ça rapporte.</li>
+          <li>Une réponse ne compte que si tu la recopies sur ta copie avec <kbd>Espace</kbd>. Garde du temps pour écrire !</li>
+          <li>Le corrigé est posé sur le bureau du prof : plisse les yeux quand il n’est pas assis devant.</li>
+          <li>Si le prof t’interroge, réponds avec <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> : une bonne réponse le rassure.</li>
+          <li>Avant chaque niveau, choisis où cacher ton antisèche : chaque cachette a un bonus et un risque.</li>
+          <li>Le stress monte quand le prof est proche. Au-delà de 50 %, tu trembles et tu lis moins vite.</li>
+          <li>Le prof se souvient : chaque fois qu’il a failli t’attraper, il regarde plus souvent vers toi.</li>
+          <li>Contrôle surprise des trousses : appuie vite pour cacher ton antisèche, sinon il la confisque.</li>
+          <li>Chaque niveau a 3 défis. Chaque défi réussi vaut +0,5 point.</li>
+          <li>Le cône au sol, c’est le regard du prof. S’il devient rouge, il te voit tricher : la jauge de suspicion monte.</li>
+          <li>À 100 %, c’est fini : « Tu viens me voir à la fin du cours ! »</li>
+          <li>Il entend aussi : chaise qui grince, papier froissé, téléphone qui vibre.</li>
+          <li>Lance une gomme pour attirer son regard ailleurs. Éternue pour couvrir tes bruits.</li>
+          <li>Note sur 20 selon ta copie. Bonus <b>Fantôme</b> (+2) si la suspicion ne dépasse jamais 30 %.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="row"><button id="btn-help-close" class="btn primary">Compris !</button></div>
+  </div>
+</section>
+
+<!-- ===================== Classement ===================== -->
+<section id="scores" class="screen" hidden>
+  <div class="sheet">
+    <h2 class="h2">Meilleurs scores</h2>
+    <div id="scores-list" class="scores-list"></div>
+    <div class="row"><button id="btn-scores-close" class="btn primary">Retour</button></div>
+  </div>
+</section>
+
+<!-- ===================== Briefing ===================== -->
+<section id="briefing" class="screen" hidden>
+  <div class="sheet">
+    <p class="eyebrow" id="brief-num">Niveau 1</p>
+    <h2 class="h2" id="brief-title">Contrôle de maths</h2>
+    <p class="lead" id="brief-desc"></p>
+    <ul class="meta" id="brief-meta"></ul>
+    <h3>Défis (+0,5 point chacun)</h3>
+    <ul class="brief-defis" id="brief-defis"></ul>
+    <h3>Où caches-tu ton antisèche ?</h3>
+    <div class="hides" id="brief-hides"></div>
+    <h3>Tes autres moyens</h3>
+    <ul class="spots" id="brief-spots"></ul>
+    <div class="row sticky-row">
+      <button id="btn-brief-back" class="btn ghost">Menu</button>
+      <button id="btn-start" class="btn primary">Retourner la copie</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Pause ===================== -->
+<section id="pause" class="screen" hidden>
+  <div class="sheet small">
+    <h2 class="h2">Pause</h2>
+    <p class="lead" id="pause-sub"></p>
+    <div class="col">
+      <button id="btn-resume" class="btn primary">Reprendre</button>
+      <button id="btn-restart" class="btn">Recommencer le niveau</button>
+      <button id="btn-pause-sound" class="btn ghost">Son : activé</button>
+      <button id="btn-quit" class="btn ghost">Menu principal</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Fin de partie ===================== -->
+<section id="end" class="screen" hidden>
+  <div class="end-wrap">
+    <div id="end-paper" class="paper"></div>
+    <div class="end-side">
+      <div id="end-stars" class="big-stars"></div>
+      <p id="end-stats" class="stats"></p>
+      <ul id="end-defis" class="end-defis"></ul>
+      <div id="name-entry" class="name-entry">
+        <label for="name-input">Ton prénom pour le classement</label>
+        <div class="row tight"><input id="name-input" maxlength="16" autocomplete="off" placeholder="Prénom"><button id="btn-save" class="btn">Enregistrer</button></div>
+      </div>
+      <div id="end-board" class="end-board"></div>
+      <div class="col">
+        <button id="btn-next" class="btn primary">Niveau suivant</button>
+        <button id="btn-retry" class="btn">Recommencer</button>
+        <button id="btn-menu" class="btn ghost">Menu</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== MULTIJOUEUR ===================== -->
+<div id="net-hud" hidden>
+  <div id="equipe"></div>
+  <div id="papier-aide" hidden>À qui envoyer le papier ? Vise et clique, ou 1 / 2 / 3</div>
+  <div id="chat">
+    <button class="chat-btn" data-chat="0"><kbd>5</kbd> Attention !</button>
+    <button class="chat-btn" data-chat="1"><kbd>6</kbd> Il arrive !</button>
+    <button class="chat-btn" data-chat="2"><kbd>7</kbd> Je fais diversion</button>
+    <button class="chat-btn" data-chat="3"><kbd>8</kbd> Merci !</button>
+    <div id="chat-fil" aria-live="polite"></div>
+  </div>
+</div>
+<div id="net-coupure" hidden>Connexion perdue… On essaie de reprendre ta place.</div>
+
+<section id="net-join" class="screen" hidden>
+  <div class="sheet small">
+    <h2 class="h2" id="net-titre">Créer une partie</h2>
+    <form id="net-form">
+      <label class="champ">Pseudo (12 caractères maximum)
+        <input id="net-pseudo" maxlength="12" autocomplete="off" required minlength="2"></label>
+      <label class="champ" id="net-code-bloc">Code de la partie
+        <input id="net-code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="0000"></label>
+      <p class="erreur" id="net-erreur" role="alert" hidden></p>
+      <div class="row">
+        <button type="button" id="btn-net-retour" class="btn ghost">Retour</button>
+        <button type="submit" id="btn-net-valider" class="btn primary">Créer</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section id="net-lobby" class="screen" hidden>
+  <div class="sheet">
+    <p class="eyebrow">Code de la partie</p>
+    <div class="code-geant"><span id="lobby-code">0000</span><button id="btn-copier" class="btn">Copier</button></div>
+    <p class="lead" id="lobby-info"></p>
+    <div class="lobby-grid">
+      <div><h3>Joueurs</h3><ul id="lobby-joueurs"></ul></div>
+      <div>
+        <h3>Couleur de ton pull</h3><div id="lobby-couleurs"></div>
+        <label class="champ">Mode<select id="lobby-mode"><option value="coop">Coopération</option></select></label>
+        <label class="champ">Niveau<select id="lobby-niveau"></select></label>
+      </div>
+    </div>
+    <h3>Où caches-tu ton antisèche ?</h3>
+    <div class="hides" id="lobby-cachettes"></div>
+    <p class="erreur" id="lobby-erreur" role="alert" hidden></p>
+    <div class="row sticky-row">
+      <button id="btn-quitter-salon" class="btn ghost">Quitter</button>
+      <button id="btn-pret" class="btn primary">Prêt !</button>
+      <button id="btn-lancer" class="btn primary">Lancer la partie</button>
+    </div>
+  </div>
+</section>
+
+<section id="net-pause" class="screen" hidden>
+  <div class="sheet small">
+    <h2 class="h2">Menu</h2>
+    <p class="lead">En ligne, le contrôle continue pendant ce menu !</p>
+    <div class="col">
+      <button id="btn-net-reprendre" class="btn primary">Reprendre</button>
+      <button id="btn-net-son" class="btn ghost">Son : activé</button>
+      <button id="btn-net-quitter" class="btn ghost">Quitter la partie</button>
+    </div>
+  </div>
+</section>
+
+<section id="net-end" class="screen" hidden>
+  <div class="sheet">
+    <p class="eyebrow" id="fin-titre"></p>
+    <div class="fin-haut"><div><h2 class="h2">Note de la classe</h2><p class="lead" id="fin-commentaire"></p></div><div class="fin-note" id="fin-moyenne"></div></div>
+    <div class="fin-copies" id="fin-copies"></div>
+    <div class="row">
+      <button id="btn-fin-quitter" class="btn ghost">Menu principal</button>
+      <button id="btn-fin-salon" class="btn primary">Retour à la salle d’attente</button>
+    </div>
+  </div>
+</section>
+
+<div id="fatal" hidden>Impossible de charger le moteur 3D (Three.js). Vérifie ta connexion internet puis recharge la page.</div>
+
+<!-- ===================== Scripts (l'ordre compte) ===================== -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/Utils.js"></script>
+<script src="js/Audio.js"></script>
+<script src="js/Levels.js"></script>
+<script src="js/Classroom.js"></script>
+<script src="js/SuspicionSystem.js"></script>
+<script src="js/CheatAction.js"></script>
+<script src="js/PlayerController.js"></script>
+<script src="js/TeacherAI.js"></script>
+<script src="js/NPCBehavior.js"></script>
+<script src="js/UIManager.js"></script>
+<script src="js/GameManager.js"></script>
+<script src="js/main.js"></script>
+<!-- Multijoueur : ces deux fichiers sont fournis par server.js -->
+<script src="/socket.io/socket.io.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
