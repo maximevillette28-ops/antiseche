@@ -1,0 +1,12 @@
+# Réglages lus par Render (« New » → « Blueprint ») pour le serveur multijoueur.
+services:
+  - type: web
+    name: antiseche
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /sante
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"

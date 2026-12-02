@@ -1,0 +1,19 @@
+{
+  "name": "antiseche-multi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ANTISÈCHE en ligne : triche en équipe pendant le contrôle (code de partie à 4 chiffres)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/test-coop.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "4.21.2",
+    "socket.io": "4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "4.8.1"
+  }
+}
